@@ -1,0 +1,41 @@
+module main {
+    func main() -> int {
+        println("Hello, ZeroDay!")
+        println("This is your first ZeroDay program.")
+        
+        // Basic variables and operations
+        let name = "ZeroDay"
+        let version = "2.0"
+        let is_awesome = true
+        
+        println("Language: " + name)
+        println("Version: " + version)
+        println("Is awesome: " + is_awesome.to_string())
+        
+        // Function calls
+        let result = factorial(5)
+        println("Factorial(5) = " + result.to_string())
+        
+        // Control structures
+        if result > 100 {
+            println("Result is greater than 100")
+        } else {
+            println("Result is 100 or less")
+        }
+        
+        // Loops
+        println("Counting from 1 to 5:")
+        for i in 1..6 {
+            println("  " + i.to_string())
+        }
+        
+        return 0
+    }
+    
+    func factorial(n: int) -> int {
+        if n <= 1 {
+            return 1
+        }
+        return n * factorial(n - 1)
+    }
+}

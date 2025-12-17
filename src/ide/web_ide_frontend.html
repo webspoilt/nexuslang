@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusLang Web IDE</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            overflow: hidden;
+        }
+
+        .ide-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #252526;
+            border-right: 1px solid #3e3e42;
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            width: 60px;
+        }
+
+        .sidebar-header {
+            padding: 20px 15px;
+            background: #2d2d30;
+            border-bottom: 1px solid #3e3e42;
+        }
+
+        .sidebar-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #cccccc;
+        }
+
+        .sidebar-header .subtitle {
+            font-size: 12px;
+            color: #8a8a8a;
+            margin-top: 5px;
+        }
+
+        .sidebar-section {
+            padding: 15px;
+            border-bottom: 1px solid #3e3e42;
+        }
+
+        .sidebar-section h3 {
+            font-size: 14px;
+            color: #cccccc;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-list {
+            list-style: none;
+        }
+
+        .file-item {
+            padding: 8px 12px;
+            margin: 2px 0;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-item:hover {
+            background: #2a2d2e;
+        }
+
+        .file-item.active {
+            background: #37373d;
+            color: #ffffff;
+        }
+
+        .file-item .icon {
+            width: 16px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-header {
+            height: 50px;
+            background: #2d2d30;
+            border-bottom: 1px solid #3e3e42;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 15px;
+        }
+
+        .editor-tabs {
+            display: flex;
+            gap: 1px;
+            flex: 1;
+        }
+
+        .editor-tab {
+            padding: 10px 15px;
+            background: #2d2d30;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: #cccccc;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .editor-tab.active {
+            background: #1e1e1e;
+            border-bottom-color: #007acc;
+            color: #ffffff;
+        }
+
+        .editor-tab:hover {
+            background: #37373d;
+        }
+
+        .editor-tab .close-btn {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .editor-tab .close-btn:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .editor-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 8px 12px;
+            background: #0e639c;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .action-btn:hover {
+            background: #1177bb;
+        }
+
+        .action-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        .action-btn.secondary {
+            background: #424242;
+        }
+
+        .action-btn.secondary:hover {
+            background: #4f4f4f;
+        }
+
+        .action-btn.success {
+            background: #0d7377;
+        }
+
+        .action-btn.success:hover {
+            background: #148a8e;
+        }
+
+        .editor-container {
+            flex: 1;
+            position: relative;
+        }
+
+        .editor {
+            width: 100%;
+            height: 100%;
+        }
+
+        .bottom-panel {
+            height: 200px;
+            background: #1e1e1e;
+            border-top: 1px solid #3e3e42;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-tabs {
+            height: 30px;
+            background: #2d2d30;
+            border-bottom: 1px solid #3e3e42;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 20px;
+        }
+
+        .panel-tab {
+            padding: 5px 10px;
+            background: transparent;
+            border: none;
+            color: #cccccc;
+            cursor: pointer;
+            font-size: 12px;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .panel-tab.active {
+            color: #ffffff;
+            border-bottom-color: #007acc;
+        }
+
+        .panel-content {
+            flex: 1;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-y: auto;
+        }
+
+        .output-line {
+            margin: 2px 0;
+            white-space: pre-wrap;
+        }
+
+        .output-line.success {
+            color: #4ec9b0;
+        }
+
+        .output-line.error {
+            color: #f48771;
+        }
+
+        .output-line.info {
+            color: #9cdcfe;
+        }
+
+        .error-line {
+            background: rgba(255, 0, 0, 0.1);
+            border-left: 3px solid #f48771;
+            padding: 2px 0;
+        }
+
+        .breakpoint-line {
+            background: rgba(255, 255, 0, 0.1);
+            border-left: 3px solid #ffff00;
+            cursor: pointer;
+        }
+
+        .status-bar {
+            height: 25px;
+            background: #007acc;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            font-size: 12px;
+            justify-content: space-between;
+        }
+
+        .status-left {
+            display: flex;
+            gap: 15px;
+        }
+
+        .status-right {
+            display: flex;
+            gap: 15px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .connection-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .connection-status.connected {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+        }
+
+        .connection-status.disconnected {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+        }
+
+        .connection-status.connecting {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: #8a8a8a;
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #3e3e42;
+            border-top: 2px solid #007acc;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toggle-sidebar {
+            position: absolute;
+            left: 5px;
+            top: 10px;
+            background: #424242;
+            border: none;
+            border-radius: 4px;
+            color: #cccccc;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .toggle-sidebar:hover {
+            background: #4f4f4f;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: #8a8a8a;
+        }
+
+        .welcome-screen h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #cccccc;
+        }
+
+        .welcome-screen p {
+            margin-bottom: 30px;
+            max-width: 500px;
+        }
+
+        .welcome-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .welcome-btn {
+            padding: 12px 24px;
+            background: #0e639c;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .welcome-btn:hover {
+            background: #1177bb;
+        }
+
+        .welcome-btn.secondary {
+            background: #424242;
+        }
+
+        .welcome-btn.secondary:hover {
+            background: #4f4f4f;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // WebSocket connection manager
+        class WebSocketManager {
+            constructor(onMessage, onStatusChange) {
+                this.onMessage = onMessage;
+                this.onStatusChange = onStatusChange;
+                this.ws = null;
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 5;
+                this.reconnectDelay = 1000;
+                this.connected = false;
+            }
+
+            connect(url = 'ws://localhost:8765') {
+                try {
+                    this.onStatusChange('connecting');
+                    this.ws = new WebSocket(url);
+                    
+                    this.ws.onopen = () => {
+                        this.connected = true;
+                        this.reconnectAttempts = 0;
+                        this.onStatusChange('connected');
+                        console.log('Connected to NexusLang IDE server');
+                    };
+                    
+                    this.ws.onmessage = (event) => {
+                        try {
+                            const message = JSON.parse(event.data);
+                            this.onMessage(message);
+                        } catch (error) {
+                            console.error('Error parsing message:', error);
+                        }
+                    };
+                    
+                    this.ws.onclose = () => {
+                        this.connected = false;
+                        this.onStatusChange('disconnected');
+                        this.attemptReconnect();
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                        this.onStatusChange('error');
+                    };
+                } catch (error) {
+                    console.error('Connection failed:', error);
+                    this.onStatusChange('error');
+                }
+            }
+
+            send(type, data = {}) {
+                if (this.connected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+                    this.ws.send(JSON.stringify({ type, data }));
+                } else {
+                    console.warn('WebSocket not connected');
+                }
+            }
+
+            attemptReconnect() {
+                if (this.reconnectAttempts < this.maxReconnectAttempts) {
+                    this.reconnectAttempts++;
+                    setTimeout(() => {
+                        console.log(`Reconnection attempt ${this.reconnectAttempts}`);
+                        this.connect();
+                    }, this.reconnectDelay * this.reconnectAttempts);
+                }
+            }
+
+            disconnect() {
+                if (this.ws) {
+                    this.ws.close();
+                    this.connected = false;
+                }
+            }
+        }
+
+        // Monaco Editor Component
+        const Editor = ({ code, onChange, onCursorChange, fileName }) => {
+            const editorRef = useRef(null);
+            const monacoRef = useRef(null);
+            const [isLoaded, setIsLoaded] = useState(false);
+
+            useEffect(() => {
+                require.config({ 
+                    paths: { 
+                        'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.41.0/min/vs'
+                    } 
+                });
+                
+                require(['vs/editor/editor.main'], () => {
+                    const monaco = window.monaco;
+                    monacoRef.current = monaco;
+
+                    // Define NexusLang language
+                    monaco.languages.register({ id: 'nexuslang' });
+                    
+                    // Define tokens
+                    monaco.languages.setMonarchTokensProvider('nexuslang', {
+                        tokenizer: {
+                            root: [
+                                [/\/\/[^\n]*/, 'comment'],
+                                [/\/\*/, 'comment', '@comment'],
+                                [/"[^"\\]*(\\.[^"\\]*)*"/, 'string'],
+                                [/\b(quantum|neuromorphic|hybrid|ai|print|var|let|function|if|else|for|while|return|break|continue)\b/, 'keyword'],
+                                [/\b(true|false|null|undefined)\b/, 'keyword'],
+                                [/\b\d+\.?\d*\b/, 'number'],
+                                [/[+\-*/%=<>!&|^~?:]/, 'operator'],
+                                [/[a-zA-Z_][a-zA-Z0-9_]*/, 'identifier'],
+                                [/[()[\]{}.,;]/, 'delimiter'],
+                            ],
+                            comment: [
+                                [/[^\/*]+/, 'comment'],
+                                [/\*\//, 'comment', '@pop'],
+                                [/[\/*]/, 'comment']
+                            ]
+                        }
+                    });
+
+                    // Set theme
+                    monaco.editor.defineTheme('nexusTheme', {
+                        base: 'vs-dark',
+                        inherit: true,
+                        rules: [
+                            { token: 'comment', foreground: '6A9955' },
+                            { token: 'keyword', foreground: '569CD6' },
+                            { token: 'string', foreground: 'CE9178' },
+                            { token: 'number', foreground: 'B5CEA8' },
+                            { token: 'operator', foreground: 'D4D4D4' },
+                            { token: 'identifier', foreground: '9CDCFE' }
+                        ],
+                        colors: {
+                            'editor.background': '#1e1e1e',
+                            'editor.foreground': '#d4d4d4',
+                            'editorLineNumber.foreground': '#858585',
+                            'editorCursor.foreground': '#aeafad',
+                            'editor.selectionBackground': '#264f78',
+                            'editor.lineHighlightBackground': '#2a2d2e'
+                        }
+                    });
+
+                    const editor = monaco.editor.create(editorRef.current, {
+                        value: code,
+                        language: 'nexuslang',
+                        theme: 'nexusTheme',
+                        automaticLayout: true,
+                        fontSize: 14,
+                        fontFamily: "'Cascadia Code', 'Fira Code', 'Monaco', 'Menlo', monospace",
+                        minimap: { enabled: false },
+                        scrollBeyondLastLine: false,
+                        wordWrap: 'on',
+                        lineNumbers: 'on',
+                        rulers: [80, 120],
+                        folding: true,
+                        foldingHighlight: true,
+                        showFoldingControls: 'mouseover'
+                    });
+
+                    // Set up event listeners
+                    editor.onDidChangeModelContent(() => {
+                        const newCode = editor.getValue();
+                        onChange(newCode);
+                    });
+
+                    editor.onDidChangeCursorPosition((e) => {
+                        onCursorChange(e.position);
+                    });
+
+                    setIsLoaded(true);
+                });
+            }, []);
+
+            useEffect(() => {
+                if (monacoRef.current && editorRef.current && isLoaded) {
+                    const editor = monacoRef.current.editor.getEditors()[0];
+                    if (editor && editor.getValue() !== code) {
+                        editor.setValue(code);
+                    }
+                }
+            }, [code, isLoaded]);
+
+            return React.createElement('div', {
+                ref: editorRef,
+                className: 'editor'
+            });
+        };
+
+        // Main IDE Component
+        const IDE = () => {
+            const [connectionStatus, setConnectionStatus] = useState('disconnected');
+            const [files, setFiles] = useState([
+                { name: 'main.nexus', type: 'file', content: '', modified: false }
+            ]);
+            const [activeFile, setActiveFile] = useState('main.nexus');
+            const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+            const [output, setOutput] = useState([]);
+            const [activePanel, setActivePanel] = useState('output');
+            const [isExecuting, setIsExecuting] = useState(false);
+            const [breakpoints, setBreakpoints] = useState({});
+            const [currentCode, setCurrentCode] = useState('');
+
+            const wsManager = useRef(null);
+            const editorRef = useRef(null);
+
+            useEffect(() => {
+                // Initialize WebSocket connection
+                wsManager.current = new WebSocketManager(
+                    handleMessage,
+                    setConnectionStatus
+                );
+
+                // Connect to server
+                wsManager.current.connect();
+
+                return () => {
+                    wsManager.current.disconnect();
+                };
+            }, []);
+
+            const handleMessage = (message) => {
+                const { type, data } = message;
+
+                switch (type) {
+                    case 'info':
+                        addOutput(data.message, 'info');
+                        if (data.errors) {
+                            displayErrors(data.errors);
+                        }
+                        if (data.highlight) {
+                            // Handle syntax highlighting
+                        }
+                        break;
+
+                    case 'execution_result':
+                        setIsExecuting(false);
+                        if (data.success) {
+                            addOutput('✅ Execution successful!', 'success');
+                            if (data.output) {
+                                addOutput(data.output, 'output');
+                            }
+                        } else {
+                            addOutput('❌ Execution failed!', 'error');
+                            if (data.error) {
+                                addOutput(data.error, 'error');
+                            }
+                        }
+                        break;
+
+                    case 'error':
+                        addOutput(`❌ ${data.message}`, 'error');
+                        break;
+
+                    case 'pong':
+                        // Handle ping response
+                        break;
+                }
+            };
+
+            const addOutput = (text, type = 'output') => {
+                const timestamp = new Date().toLocaleTimeString();
+                setOutput(prev => [...prev, {
+                    id: Date.now(),
+                    text,
+                    type,
+                    timestamp
+                }]);
+            };
+
+            const displayErrors = (errors) => {
+                errors.forEach(error => {
+                    addOutput(`❌ Line ${error.line}: ${error.message}`, 'error');
+                });
+            };
+
+            const handleCodeChange = (code) => {
+                setCurrentCode(code);
+                
+                // Send code change to server for analysis
+                if (wsManager.current) {
+                    wsManager.current.send('code_change', {
+                        code,
+                        filename: activeFile
+                    });
+                }
+                
+                // Update file content
+                setFiles(prev => prev.map(file => 
+                    file.name === activeFile 
+                        ? { ...file, content: code, modified: true }
+                        : file
+                ));
+            };
+
+            const executeCode = () => {
+                if (isExecuting) return;
+
+                const currentFile = files.find(f => f.name === activeFile);
+                if (!currentFile) return;
+
+                setIsExecuting(true);
+                addOutput('🔄 Executing code...', 'info');
+
+                if (wsManager.current) {
+                    wsManager.current.send('code_execute', {
+                        code: currentFile.content,
+                        filename: activeFile
+                    });
+                }
+            };
+
+            const saveFile = () => {
+                if (wsManager.current) {
+                    wsManager.current.send('code_save', {
+                        code: currentCode,
+                        filename: activeFile
+                    });
+                }
+                
+                setFiles(prev => prev.map(file => 
+                    file.name === activeFile 
+                        ? { ...file, modified: false }
+                        : file
+                ));
+            };
+
+            const newFile = () => {
+                const fileName = prompt('Enter file name:');
+                if (fileName && !files.find(f => f.name === fileName)) {
+                    const newFile = {
+                        name: fileName,
+                        type: 'file',
+                        content: '',
+                        modified: false
+                    };
+                    setFiles(prev => [...prev, newFile]);
+                    setActiveFile(fileName);
+                }
+            };
+
+            const toggleBreakpoint = (line) => {
+                if (wsManager.current) {
+                    wsManager.current.send('debug_breakpoint', {
+                        line,
+                        action: 'toggle'
+                    });
+                }
+            };
+
+            const activeFileContent = files.find(f => f.name === activeFile)?.content || '';
+
+            return React.createElement('div', { className: 'ide-container' },
+                // Sidebar
+                React.createElement('div', { 
+                    className: `sidebar ${sidebarCollapsed ? 'collapsed' : ''}` 
+                },
+                    React.createElement('button', {
+                        className: 'toggle-sidebar',
+                        onClick: () => setSidebarCollapsed(!sidebarCollapsed)
+                    }, sidebarCollapsed ? '▶' : '◀'),
+                    
+                    React.createElement('div', { className: 'sidebar-header' },
+                        React.createElement('h1', null, 'NexusLang IDE'),
+                        React.createElement('div', { className: 'subtitle' }, 'Quantum & Neuromorphic Development')
+                    ),
+                    
+                    React.createElement('div', { className: 'sidebar-section' },
+                        React.createElement('h3', null, 
+                            React.createElement('i', { className: 'fas fa-code' }),
+                            'Files'
+                        ),
+                        React.createElement('ul', { className: 'file-list' },
+                            files.map(file => 
+                                React.createElement('li', {
+                                    key: file.name,
+                                    className: `file-item ${activeFile === file.name ? 'active' : ''}`,
+                                    onClick: () => setActiveFile(file.name)
+                                },
+                                    React.createElement('i', { className: 'icon' }, '📄'),
+                                    React.createElement('span', null, file.name),
+                                    file.modified && React.createElement('span', null, ' ●')
+                                )
+                            )
+                        ),
+                        React.createElement('button', {
+                            className: 'action-btn secondary',
+                            onClick: newFile,
+                            style: { marginTop: '10px', width: '100%' }
+                        }, 
+                            React.createElement('i', { className: 'fas fa-plus' }),
+                            ' New File'
+                        )
+                    )
+                ),
+
+                // Main Content
+                React.createElement('div', { className: 'main-content' },
+                    // Editor Header
+                    React.createElement('div', { className: 'editor-header' },
+                        React.createElement('div', { className: 'editor-tabs' },
+                            files.map(file => 
+                                React.createElement('button', {
+                                    key: file.name,
+                                    className: `editor-tab ${activeFile === file.name ? 'active' : ''}`,
+                                    onClick: () => setActiveFile(file.name)
+                                },
+                                    React.createElement('i', { className: 'fas fa-file-code' }),
+                                    file.name,
+                                    file.modified && React.createElement('span', null, ' •'),
+                                    React.createElement('button', {
+                                        className: 'close-btn',
+                                        onClick: (e) => {
+                                            e.stopPropagation();
+                                            // Handle file close
+                                        }
+                                    }, '×')
+                                )
+                            )
+                        ),
+                        
+                        React.createElement('div', { className: 'editor-actions' },
+                            React.createElement('button', {
+                                className: 'action-btn',
+                                onClick: saveFile
+                            },
+                                React.createElement('i', { className: 'fas fa-save' }),
+                                'Save'
+                            ),
+                            React.createElement('button', {
+                                className: `action-btn ${isExecuting ? 'success' : ''}`,
+                                onClick: executeCode,
+                                disabled: isExecuting
+                            },
+                                isExecuting ? 
+                                    React.createElement(React.Fragment, null,
+                                        React.createElement('div', { 
+                                            className: 'loading-spinner',
+                                            style: { width: '12px', height: '12px', borderWidth: '1px' }
+                                        }),
+                                        'Running...'
+                                    ) :
+                                    React.createElement(React.Fragment, null,
+                                        React.createElement('i', { className: 'fas fa-play' }),
+                                        'Run'
+                                    )
+                            )
+                        )
+                    ),
+
+                    // Editor Container
+                    React.createElement('div', { className: 'editor-container' },
+                        React.createElement(Editor, {
+                            code: activeFileContent,
+                            onChange: handleCodeChange,
+                            onCursorChange: () => {},
+                            fileName: activeFile
+                        })
+                    ),
+
+                    // Bottom Panel
+                    React.createElement('div', { className: 'bottom-panel' },
+                        React.createElement('div', { className: 'panel-tabs' },
+                            React.createElement('button', {
+                                className: `panel-tab ${activePanel === 'output' ? 'active' : ''}`,
+                                onClick: () => setActivePanel('output')
+                            }, 'Output'),
+                            React.createElement('button', {
+                                className: `panel-tab ${activePanel === 'errors' ? 'active' : ''}`,
+                                onClick: () => setActivePanel('errors')
+                            }, 'Errors'),
+                            React.createElement('button', {
+                                className: `panel-tab ${activePanel === 'console' ? 'active' : ''}`,
+                                onClick: () => setActivePanel('console')
+                            }, 'Console'),
+                            React.createElement('button', {
+                                className: `panel-tab ${activePanel === 'debug' ? 'active' : ''}`,
+                                onClick: () => setActivePanel('debug')
+                            }, 'Debug')
+                        ),
+                        
+                        React.createElement('div', { className: 'panel-content' },
+                            activePanel === 'output' && React.createElement('div', null,
+                                output.map(line => 
+                                    React.createElement('div', {
+                                        key: line.id,
+                                        className: `output-line ${line.type}`
+                                    }, `[${line.timestamp}] ${line.text}`)
+                                )
+                            ),
+                            
+                            activePanel === 'errors' && React.createElement('div', null,
+                                'Error panel - coming soon...'
+                            ),
+                            
+                            activePanel === 'console' && React.createElement('div', null,
+                                'Console panel - coming soon...'
+                            ),
+                            
+                            activePanel === 'debug' && React.createElement('div', null,
+                                'Debug panel - coming soon...'
+                            )
+                        )
+                    ),
+
+                    // Status Bar
+                    React.createElement('div', { className: 'status-bar' },
+                        React.createElement('div', { className: 'status-left' },
+                            React.createElement('div', { className: 'status-item' },
+                                React.createElement('span', null, 'NexusLang IDE')
+                            )
+                        ),
+                        
+                        React.createElement('div', { className: 'status-right' },
+                            React.createElement('div', { 
+                                className: `connection-status ${connectionStatus}`,
+                                style: { fontSize: '11px' }
+                            },
+                                connectionStatus === 'connected' ? '🟢 Connected' :
+                                connectionStatus === 'connecting' ? '🟡 Connecting' :
+                                connectionStatus === 'error' ? '🔴 Error' : '🔴 Disconnected'
+                            )
+                        )
+                    )
+                )
+            );
+        };
+
+        // Welcome Screen Component
+        const WelcomeScreen = ({ onStart }) => {
+            return React.createElement('div', { className: 'welcome-screen' },
+                React.createElement('h2', null, 'Welcome to NexusLang IDE'),
+                React.createElement('p', null, 
+                    'The ultimate development environment for quantum computing and neuromorphic applications. ' +
+                    'Create, debug, and deploy hybrid AI applications with real-time syntax highlighting, ' +
+                    'live execution, and comprehensive debugging tools.'
+                ),
+                React.createElement('div', { className: 'welcome-actions' },
+                    React.createElement('button', {
+                        className: 'welcome-btn',
+                        onClick: () => onStart('new-project')
+                    }, 'Create New Project'),
+                    React.createElement('button', {
+                        className: 'welcome-btn secondary',
+                        onClick: () => onStart('open-project')
+                    }, 'Open Existing Project'),
+                    React.createElement('button', {
+                        className: 'welcome-btn secondary',
+                        onClick: () => onStart('examples')
+                    }, 'Browse Examples')
+                )
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            const [view, setView] = useState('welcome');
+            const [currentProject, setCurrentProject] = useState(null);
+
+            const handleStart = (action) => {
+                setView('ide');
+                // Initialize project based on action
+            };
+
+            if (view === 'welcome') {
+                return React.createElement(WelcomeScreen, { onStart: handleStart });
+            }
+
+            return React.createElement(IDE);
+        };
+
+        // Render the app
+        ReactDOM.render(React.createElement(App), document.getElementById('root'));
+    </script>
+</body>
+</html>

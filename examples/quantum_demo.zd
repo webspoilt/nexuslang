@@ -1,0 +1,32 @@
+module quantum_demo {
+    func main() -> int {
+        println("ZeroDay Quantum Computing Demo")
+        println("==============================")
+        
+        // Initialize quantum core
+        let qc = new QuantumCore()
+        
+        // Create qubits
+        let qubits = qc.create_qubits(2)
+        println("Created 2 qubits")
+        
+        // Quantum entanglement
+        let entangled = qc.quantum_entanglement(qubits)
+        println("Quantum entanglement result: " + entangled.to_string())
+        
+        // Quantum gates
+        qc.apply_hadamard_gate(qubits[0])
+        qc.apply_cnot_gate(qubits[0], qubits[1])
+        println("Applied quantum gates")
+        
+        // Quantum measurement
+        let measurement = qc.measure_qubits(qubits)
+        println("Measurement result: " + measurement.to_string())
+        
+        // Quantum algorithms
+        let grover_result = qc.grover_algorithm([0, 1, 0, 1], 4)
+        println("Grover's algorithm result: " + grover_result.to_string())
+        
+        return 0
+    }
+}

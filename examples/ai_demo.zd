@@ -1,0 +1,30 @@
+module ai_demo {
+    func main() -> int {
+        println("ZeroDay AI Integration Demo")
+        println("===========================")
+        
+        // Initialize AI system
+        let ai = new AISystem()
+        
+        // Generate code
+        let prompt = "Create a function to calculate the sum of an array"
+        let generated_code = ai.generate_code(prompt)
+        println("Generated code: " + generated_code)
+        
+        // Analyze code
+        let code_analysis = ai.analyze_code(generated_code)
+        println("Code analysis: " + code_analysis)
+        
+        // Natural language processing
+        let text = "ZeroDay is a powerful programming language"
+        let sentiment = ai.analyze_sentiment(text)
+        println("Sentiment analysis: " + sentiment)
+        
+        // Smart suggestions
+        let context = "I need to sort an array"
+        let suggestions = ai.get_suggestions(context)
+        println("Smart suggestions: " + suggestions)
+        
+        return 0
+    }
+}
